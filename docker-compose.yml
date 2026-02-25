@@ -5,7 +5,7 @@ services:
     image: mysql:8.0 # Uses the MySQL 8.0 Docker image
     environment: # Sets environment variables for the database configuration
       - MYSQL_DATABASE=appdb # Specifies the name of the database
-      - MYSQL_PASSWORD=admin123 # Sets the password for the MySQL user
+      - MYSQL_PASSWORD=admin123# # Sets the password for the MySQL user
       - MYSQL_ROOT_PASSWORD=admin123# # Sets the root password for MySQL
     networks:
       - sameNetworkAsMysql # Connects the service to the 'sameNetworkAsMysql' network

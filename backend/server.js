@@ -1,99 +1,98 @@
-const express = require("express");
-const mysql = require("mysql2");
-var cors = require("cors");
-const bodyParser = require("body-parser");
+require('dotenv').config();
+const express = require('express');
+const mysql = require('mysql2');
+const cors = require('cors');
 
-// Create the Express app
 const app = express();
+
+// ------------------------
+// Middleware
+// ------------------------
 app.use(cors());
-app.use(bodyParser.json());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Create a connection to the MySQL database
-const mysqlConfig = {
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-};
-
-let con = null;
-const databaseInit = () => {
-  con = mysql.createConnection(mysqlConfig);
-  con.connect((err) => {
-    if (err) {
-      console.error("Error connecting to the database: ", err);
-      return;
-    }
-    console.log("Connected to the database");
-  });
-};
-
-const createDatabase = () => {
-  con.query("CREATE DATABASE IF NOT EXISTS appdb", (err, results) => {
-    if (err) {
-      console.error(err);
-      return;
-    }
-    console.log("Database created successfully");
-  });
-};
-
-const createTable = () => {
-  con.query(
-    "CREATE TABLE IF NOT EXISTS apptb (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255))",
-    (err, results) => {
-      if (err) {
-        console.error(err);
-        return;
-      }
-      console.log("Table created successfully");
-    }
-  );
-};
-
-// GET request
-app.get("/user", (req, res) => {
-  databaseInit();
-  con.query("SELECT * FROM apptb", (err, results) => {
-    if (err) {
-      console.error(err);
-      res.status(500).send("Error retrieving data from database");
-    } else {
-      res.json(results);
-    }
-  });
+// Logging middleware to debug requests
+app.use((req, res, next) => {
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
+  next();
 });
 
-// POST request
-app.post("/user", (req, res) => {
-  con.query(
-    "INSERT INTO apptb (name) VALUES (?)",
-    [req.body.data],
-    (err, results) => {
-      if (err) {
-        console.error(err);
-        res.status(500).send("Error retrieving data from database");
-      } else {
-        res.json(results);
-      }
+// ------------------------
+// Database Connection
+// ------------------------
+const pool = mysql.createPool({
+  host: process.env.DB_HOST || '127.0.0.1',
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || 'admin123#',
+  database: process.env.DB_NAME || 'appdb',
+});
+const db = pool.promise();
+
+// ------------------------
+// Routes
+// ------------------------
+
+// GET all users
+app.get('/user', async (req, res) => {
+  try {
+    const [rows] = await db.query('SELECT * FROM apptb');
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send(err.message);
+  }
+});
+
+// CREATE a new user
+app.post('/user', async (req, res) => {
+  const { name } = req.body;
+  if (!name) return res.status(400).send('Name is required');
+
+  try {
+    await db.query('INSERT INTO apptb (name) VALUES (?)', [name]);
+    res.json({ message: 'User created successfully' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send(err.message);
+  }
+});
+
+// UPDATE a user (RESTful PUT)
+app.put('/user/:id', async (req, res) => {
+  const { id } = req.params;
+  const { name } = req.body;
+
+  if (!name) return res.status(400).send('Name is required');
+
+  try {
+    const [result] = await db.query('UPDATE apptb SET name = ? WHERE id = ?', [name, id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).send('User not found');
     }
-  );
+    res.json({ message: 'User updated successfully' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send(err.message);
+  }
 });
 
-app.post("/dbinit", (req, res) => {
-  databaseInit();
-  createDatabase();
-  res.json("Database created successfully");
+// DELETE a user
+app.delete('/user/:id', async (req, res) => {
+  try {
+    const [result] = await db.query('DELETE FROM apptb WHERE id = ?', [req.params.id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).send('User not found');
+    }
+    res.json({ message: 'User deleted successfully' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send(err.message);
+  }
 });
 
-app.post("/tbinit", (req, res) => {
-  databaseInit();
-  createTable();
-  res.json("Table created successfully");
-});
-
-// Start the server
-app.listen(3005, () => {
-  console.log("Server running on port 3005");
-});
+// ------------------------
+// Start Server
+// ------------------------
+const PORT = process.env.PORT || 3005;
+app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));

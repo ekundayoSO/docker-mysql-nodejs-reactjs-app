@@ -20,15 +20,15 @@ Before running the project, make sure you have the following installed:
 
 1. Clone the repository:
 
-   ```bash
-   git clone https://github.com/madhurajayashanka/docker-mysql-nodejs-reactjs-app.git
-   ```
+```bash
+   git clone https://github.com/ekundayoSO/docker-mysql-nodejs-reactjs-app.git
+```
 
 2. Navigate to the project directory:
 
-   ```bash
-   cd project-directory
-   ```
+```bash
+   cd docker-mysql-nodejs-reactjs-app.git
+```
 
 3. Download the `script.sql` file and place it in the project directory.
 
@@ -43,7 +43,7 @@ Before running the project, make sure you have the following installed:
    - Host: `localhost`
    - Port: `3307`
    - Username: `root`
-   - Password: `admin123`
+   - Password: `admin123#`
 
    You can use a MySQL client such as [MySQL Workbench](https://www.mysql.com/products/workbench/) or [phpMyAdmin](https://www.phpmyadmin.net/) to log in to the MySQL server.
 
@@ -52,7 +52,7 @@ Before running the project, make sure you have the following installed:
 7. Access the application by opening the following URL in your web browser:
 
    ```
-   http://localhost:3001
+   http://localhost:3005
    ```
 
    This will take you to the ReactJS application interface where you can interact with the project.

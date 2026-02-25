@@ -1,90 +1,120 @@
-import "./App.css";
-import axios from "axios";
-import React, { useState, useEffect } from "react";
+import './App.css';
+import axios from 'axios';
+import React, { useState, useEffect } from 'react';
 
 const URL = process.env.REACT_APP_URL;
+
 function App() {
   const [data, setData] = useState([]);
-  const [inputValue, setInputValue] = useState("");
+  const [inputValue, setInputValue] = useState('');
+  const [editId, setEditId] = useState(null);
+  const [editValue, setEditValue] = useState('');
 
   useEffect(() => {
     fetchData();
   }, []);
 
   const fetchData = async () => {
-    try {
-      const response = await axios.get(URL + "/user");
-      console.log(response.data);
-      setData(response.data);
-    } catch (error) {
-      console.error(error);
-    }
+    const res = await axios.get(`${URL}/user`);
+    setData(res.data);
   };
 
-  const handleChange = (e) => {
-    setInputValue(e.target.value);
-  };
-
+  // CREATE
   const postData = async () => {
+    if (!inputValue.trim()) return;
+
     try {
-      const response = await axios.post(URL + "/user", { data: inputValue });
-      console.log(response.data);
-      fetchData(); // Fetch data again after posting
+      await axios.post(`${URL}/user`, { name: inputValue.trim() });
+      setInputValue('');
+      fetchData();
     } catch (error) {
-      console.error(error);
+      const errorMsg = error.response?.data || error.message;
+      alert('Error creating user: ' + errorMsg);
     }
   };
 
-  const dbinit = async () => {
+  // UPDATE
+  const saveUpdate = async (id) => {
+    if (!editValue || editValue.trim() === '') {
+      alert('Input is empty!');
+      return;
+    }
+
     try {
-      const response = await axios.post(URL + "/dbinit");
-      console.log(response.data);
+      const response = await axios.put(`${URL}/user/${id}`, {
+        name: editValue.trim(),
+      });
+      setEditId(null);
+      fetchData();
     } catch (error) {
-      console.error(error);
+      const errorMsg = error.response?.data || error.message;
+      alert('Server says: ' + errorMsg);
     }
   };
 
-  const tbinit = async () => {
+  // DELETE
+  const deleteData = async (id) => {
     try {
-      const response = await axios.post(URL + "/tbinit");
-      console.log(response.data);
+      await axios.delete(`${URL}/user/${id}`);
+      fetchData();
     } catch (error) {
-      console.error(error);
+      const errorMsg = error.response?.data || error.message;
+      alert('Error deleting user: ' + errorMsg);
     }
   };
 
   return (
     <div className="App">
       <h1>User Submit Form</h1>
-      <input name="input-parameter" onChange={handleChange} />
-      <br />
-      <br />
-      <button onClick={postData}>Submit</button> <br />
-      <br />
-      <button style={{ backgroundColor: "red" }} onClick={dbinit}>
-        DB Init
-      </button>
-      <br />
-      <br />
-      <button style={{ backgroundColor: "orange" }} onClick={tbinit}>
-        Table Init
-      </button>
-      <br />
+      <input value={inputValue} onChange={(e) => setInputValue(e.target.value)} />
+      <button onClick={postData}>Submit</button>
       <hr />
-      <h2>Users List</h2>
       <center>
-        <table>
+        <table border="1" cellPadding="10">
           <thead>
             <tr>
               <th>ID</th>
               <th>Name</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {data.map((user) => (
-              <tr key={user.id}>
-                <td>{user.id}</td>
-                <td>{user.name}</td>
+            {data.map((u) => (
+              <tr key={u.id}>
+                <td>{u.id}</td>
+                <td>
+                  {editId === u.id ? (
+                    <input value={editValue} onChange={(e) => setEditValue(e.target.value)} />
+                  ) : (
+                    u.name
+                  )}
+                </td>
+                <td>
+                  <div style={{ display: 'flex', gap: '10px' }}>
+                    {editId === u.id ? (
+                      <>
+                        <button style={{ backgroundColor: 'green', color: 'white' }} onClick={() => saveUpdate(u.id)}>
+                          Save
+                        </button>
+                        <button onClick={() => setEditId(null)}>Cancel</button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => {
+                            setEditId(u.id);
+                            setEditValue(u.name);
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button style={{ backgroundColor: 'salmon' }} onClick={() => deleteData(u.id)}>
+                          Delete
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
